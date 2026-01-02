@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Biodanza - Juego de Vocabulario Alemán</title>
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-20px); }
+        }
+        .animate-bounce {
+            animation: bounce 2s infinite;
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        // Iconos SVG simples
+        const Check = () => (
+            <svg className="inline w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+            </svg>
+        );
+
+        const X = () => (
+            <svg className="inline w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+            </svg>
+        );
+
+        const Trophy = ({ className }) => (
+            <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z" />
+            </svg>
+        );
+
+        const RotateCcw = ({ className }) => (
+            <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6" />
+            </svg>
+        );
+
+        const BiodanzaGame = () => {
+            const [currentGame, setCurrentGame] = useState('matching');
+            const [score, setScore] = useState(0);
+            const [attempts, setAttempts] = useState(0);
+            const [gameComplete, setGameComplete] = useState(false);
+
+            // Juego 1: Emparejar palabras
+            const wordPairs = [
+                { deutsch: 'die Begegnung', spanish: 'el encuentro', id: 1 },
+                { deutsch: 'die Lebensfreude', spanish: 'alegría de vivir', id: 2 },
+                { deutsch: 'die Bewegung', spanish: 'el movimiento', id: 3 },
+                { deutsch: 'das Erleben', spanish: 'la vivencia', id: 4 },
+                { deutsch: 'die Verbundenheit', spanish: 'la conexión / el vínculo', id: 5 }
+            ];
+
+            const [selectedDeutsch, setSelectedDeutsch] = useState(null);
+            const [selectedSpanish, setSelectedSpanish] = useState(null);
+            const [matchedPairs, setMatchedPairs] = useState([]);
+            const [shuffledSpanish, setShuffledSpanish] = useState([]);
+
+            // Juego 2: Completar frases
+            const fillInBlanks = [
+                { sentence: 'Der ___ leitet die Stunde', answer: 'Facilitator', options: ['Facilitator', 'Raum', 'Musik'] },
+                { sentence: 'Wir tanzen in einem großen hellen ___', answer: 'Raum', options: ['Facilitator', 'Raum', 'Einladung'] },
+                { sentence: 'Die ___ hilft uns, die Gefühle zu spüren', answer: 'Musik', options: ['Musik', 'Gruppe', 'Raum'] },
+                { sentence: 'Biodanza ist keine Pflicht. Es ist eine ___', answer: 'Einladung', options: ['Einladung', 'Musik', 'Bewegung'] },
+                { sentence: 'In der ___ fühlen wir uns sicher', answer: 'Gruppe', options: ['Gruppe', 'Musik', 'Einladung'] }
+            ];
+
+            const [currentQuestion, setCurrentQuestion] = useState(0);
+            const [fillScore, setFillScore] = useState(0);
+            const [selectedAnswer, setSelectedAnswer] = useState(null);
+            const [showResult, setShowResult] = useState(false);
+
+            // Juego 3: Imperativo
+            const imperativeExercises = [
+                { verb: 'atmen / tief', answer: 'Atmen Sie tief', instruction: 'respirar / profundamente' },
+                { verb: 'suchen / einen Partner', answer: 'Suchen Sie einen Partner', instruction: 'buscar / un compañero' },
+                { verb: 'spüren / die Musik', answer: 'Spüren Sie die Musik', instruction: 'sentir / la música' },
+                { verb: 'langsam / gehen', answer: 'Gehen Sie langsam', instruction: 'ir / lentamente' },
+                { verb: 'den Partner / begrüßen', answer: 'Begrüßen Sie den Partner', instruction: 'saludar / al compañero' }
+            ];
+
+            const [currentImperative, setCurrentImperative] = useState(0);
+            const [userAnswer, setUserAnswer] = useState('');
+            const [imperativeScore, setImperativeScore] = useState(0);
+            const [imperativeResult, setImperativeResult] = useState(null);
+
+            // Juego 4: Vocabulario con imágenes
+            const imageVocab = [
+                { 
+                    word: 'die Musik', 
+                    spanish: 'la música',
+                    icon: '🎵',
+                    color: 'from-blue-400 to-blue-600',
+                    options: ['die Musik', 'der Tanz', 'die Stunde', 'das Lied']
+                },
+                { 
+                    word: 'die Gruppe', 
+                    spanish: 'el grupo',
+                    icon: '👥',
+                    color: 'from-green-400 to-green-600',
+                    options: ['die Gruppe', 'der Mensch', 'die Person', 'das Team']
+                },
+                { 
+                    word: 'die Bewegung', 
+                    spanish: 'el movimiento',
+                    icon: '💃',
+                    color: 'from-purple-400 to-purple-600',
+                    options: ['die Bewegung', 'der Schritt', 'die Übung', 'der Rhythmus']
+                },
+                { 
+                    word: 'das Herz', 
+                    spanish: 'el corazón',
+                    icon: '❤️',
+                    color: 'from-red-400 to-red-600',
+                    options: ['das Herz', 'die Liebe', 'die Freude', 'das Gefühl']
+                },
+                { 
+                    word: 'die Freude', 
+                    spanish: 'la alegría',
+                    icon: '😊',
+                    color: 'from-yellow-400 to-yellow-600',
+                    options: ['die Freude', 'das Lachen', 'die Emotion', 'der Spaß']
+                },
+                { 
+                    word: 'der Körper', 
+                    spanish: 'el cuerpo',
+                    icon: '🧘',
+                    color: 'from-indigo-400 to-indigo-600',
+                    options: ['der Körper', 'der Geist', 'die Seele', 'die Hand']
+                },
+                { 
+                    word: 'die Entspannung', 
+                    spanish: 'la relajación',
+                    icon: '🌸',
+                    color: 'from-pink-400 to-pink-600',
+                    options: ['die Entspannung', 'die Ruhe', 'der Frieden', 'die Pause']
+                },
+                { 
+                    word: 'die Begegnung', 
+                    spanish: 'el encuentro',
+                    icon: '🤝',
+                    color: 'from-orange-400 to-orange-600',
+                    options: ['die Begegnung', 'das Treffen', 'der Kontakt', 'die Nähe']
+                }
+            ];
+
+            const [currentImage, setCurrentImage] = useState(0);
+            const [imageScore, setImageScore] = useState(0);
+            const [imageAnswer, setImageAnswer] = useState(null);
+            const [imageResult, setImageResult] = useState(null);
+            const [shuffledImageVocab, setShuffledImageVocab] = useState([]);
+
+            useEffect(() => {
+                const shuffled = [...wordPairs].sort(() => Math.random() - 0.5);
+                setShuffledSpanish(shuffled);
+                
+                const shuffledImages = [...imageVocab].sort(() => Math.random() - 0.5);
+                setShuffledImageVocab(shuffledImages);
+            }, []);
+
+            // Funciones para Juego 1: Emparejar
+            const handleDeutschClick = (pair) => {
+                if (matchedPairs.includes(pair.id)) return;
+                setSelectedDeutsch(pair);
+                if (selectedSpanish && selectedSpanish.id === pair.id) {
+                    setMatchedPairs([...matchedPairs, pair.id]);
+                    setScore(score + 10);
+                    setSelectedDeutsch(null);
+                    setSelectedSpanish(null);
+                    if (matchedPairs.length + 1 === wordPairs.length) {
+                        setGameComplete(true);
+                    }
+                }
+                setAttempts(attempts + 1);
+            };
+
+            const handleSpanishClick = (pair) => {
+                if (matchedPairs.includes(pair.id)) return;
+                setSelectedSpanish(pair);
+                if (selectedDeutsch && selectedDeutsch.id === pair.id) {
+                    setMatchedPairs([...matchedPairs, pair.id]);
+                    setScore(score + 10);
+                    setSelectedDeutsch(null);
+                    setSelectedSpanish(null);
+                    if (matchedPairs.length + 1 === wordPairs.length) {
+                        setGameComplete(true);
+                    }
+                }
+                setAttempts(attempts + 1);
+            };
+
+            const resetMatching = () => {
+                setSelectedDeutsch(null);
+                setSelectedSpanish(null);
+                setMatchedPairs([]);
+                setScore(0);
+                setAttempts(0);
+                setGameComplete(false);
+                const shuffled = [...wordPairs].sort(() => Math.random() - 0.5);
+                setShuffledSpanish(shuffled);
+            };
+
+            // Funciones para Juego 2: Completar
+            const handleAnswerSelect = (option) => {
+                setSelectedAnswer(option);
+                setShowResult(true);
+                if (option === fillInBlanks[currentQuestion].answer) {
+                    setFillScore(fillScore + 10);
+                }
+                setTimeout(() => {
+                    if (currentQuestion < fillInBlanks.length - 1) {
+                        setCurrentQuestion(currentQuestion + 1);
+                        setSelectedAnswer(null);
+                        setShowResult(false);
+                    } else {
+                        setGameComplete(true);
+                    }
+                }, 1500);
+            };
+
+            const resetFillIn = () => {
+                setCurrentQuestion(0);
+                setFillScore(0);
+                setSelectedAnswer(null);
+                setShowResult(false);
+                setGameComplete(false);
+            };
+
+            // Funciones para Juego 3: Imperativo
+            const checkImperative = () => {
+                const correct = imperativeExercises[currentImperative];
+                const normalized = userAnswer.trim().toLowerCase().replace(/\s+/g, ' ');
+                const correctNormalized = correct.answer.toLowerCase().replace(/\s+/g, ' ');
+                
+                if (normalized === correctNormalized) {
+                    setImperativeResult('correct');
+                    setImperativeScore(imperativeScore + 10);
+                } else {
+                    setImperativeResult('incorrect');
+                }
+
+                setTimeout(() => {
+                    if (currentImperative < imperativeExercises.length - 1) {
+                        setCurrentImperative(currentImperative + 1);
+                        setUserAnswer('');
+                        setImperativeResult(null);
+                    } else {
+                        setGameComplete(true);
+                    }
+                }, 2000);
+            };
+
+            const resetImperative = () => {
+                setCurrentImperative(0);
+                setUserAnswer('');
+                setImperativeScore(0);
+                setImperativeResult(null);
+                setGameComplete(false);
+            };
+
+            // Funciones para Juego 4: Imágenes
+            const handleImageAnswer = (option) => {
+                setImageAnswer(option);
+                if (option === shuffledImageVocab[currentImage].word) {
+                    setImageResult('correct');
+                    setImageScore(imageScore + 10);
+                } else {
+                    setImageResult('incorrect');
+                }
+
+                setTimeout(() => {
+                    if (currentImage < shuffledImageVocab.length - 1) {
+                        setCurrentImage(currentImage + 1);
+                        setImageAnswer(null);
+                        setImageResult(null);
+                    } else {
+                        setGameComplete(true);
+                    }
+                }, 1500);
+            };
+
+            const resetImageGame = () => {
+                setCurrentImage(0);
+                setImageScore(0);
+                setImageAnswer(null);
+                setImageResult(null);
+                setGameComplete(false);
+                const shuffled = [...imageVocab].sort(() => Math.random() - 0.5);
+                setShuffledImageVocab(shuffled);
+            };
+
+            return (
+                <div className="min-h-screen bg-gradient-to-br from-purple-400 via-pink-300 to-orange-300 p-6">
+                    <div className="max-w-5xl mx-auto">
+                        <h1 className="text-5xl font-bold text-white text-center mb-8 drop-shadow-lg">
+                            🎭 Biodanza Deutsch Spiel
+                        </h1>
+
+                        {/* Selector de juegos */}
+                        <div className="flex flex-wrap justify-center gap-3 mb-8">
+                            <button
+                                onClick={() => {
+                                    setCurrentGame('matching');
+                                    setGameComplete(false);
+                                }}
+                                className={`px-5 py-3 rounded-full font-bold transition-all ${
+                                    currentGame === 'matching'
+                                        ? 'bg-white text-purple-600 shadow-lg scale-110'
+                                        : 'bg-purple-200 text-purple-700 hover:scale-105'
+                                }`}
+                            >
+                                🔗 Emparejar
+                            </button>
+                            <button
+                                onClick={() => {
+                                    setCurrentGame('fillIn');
+                                    setGameComplete(false);
+                                }}
+                                className={`px-5 py-3 rounded-full font-bold transition-all ${
+                                    currentGame === 'fillIn'
+                                        ? 'bg-white text-pink-600 shadow-lg scale-110'
+                                        : 'bg-pink-200 text-pink-700 hover:scale-105'
+                                }`}
+                            >
+                                ✏️ Completar
+                            </button>
+                            <button
+                                onClick={() => {
+                                    setCurrentGame('imperative');
+                                    setGameComplete(false);
+                                }}
+                                className={`px-5 py-3 rounded-full font-bold transition-all ${
+                                    currentGame === 'imperative'
+                                        ? 'bg-white text-orange-600 shadow-lg scale-110'
+                                        : 'bg-orange-200 text-orange-700 hover:scale-105'
+                                }`}
+                            >
+                                📝 Imperativo
+                            </button>
+                            <button
+                                onClick={() => {
+                                    setCurrentGame('images');
+                                    setGameComplete(false);
+                                }}
+                                className={`px-5 py-3 rounded-full font-bold transition-all ${
+                                    currentGame === 'images'
+                                        ? 'bg-white text-blue-600 shadow-lg scale-110'
+                                        : 'bg-blue-200 text-blue-700 hover:scale-105'
+                                }`}
+                            >
+                                🖼️ Imágenes
+                            </button>
+                        </div>
+
+                        {/* Juego 1: Emparejar palabras */}
+                        {currentGame === 'matching' && (
+                            <div className="bg-white rounded-3xl shadow-2xl p-8">
+                                <div className="flex justify-between items-center mb-6">
+                                    <h2 className="text-3xl font-bold text-purple-700">Empareja las palabras</h2>
+                                    <div className="text-right">
+                                        <p className="text-2xl font-bold text-purple-600">Puntos: {score}</p>
+                                        <p className="text-sm text-gray-600">Intentos: {attempts}</p>
+                                    </div>
+                                </div>
+
+                                {gameComplete ? (
+                                    <div className="text-center py-12">
+                                        <Trophy className="w-24 h-24 mx-auto text-yellow-500 mb-4" />
+                                        <h3 className="text-4xl font-bold text-purple-700 mb-4">¡Excelente!</h3>
+                                        <p className="text-2xl text-gray-700 mb-6">
+                                            Puntuación final: {score} puntos en {attempts} intentos
+                                        </p>
+                                        <button
+                                            onClick={resetMatching}
+                                            className="bg-purple-600 text-white px-8 py-4 rounded-full font-bold hover:bg-purple-700 transition-all inline-flex items-center gap-2"
+                                        >
+                                            <RotateCcw className="w-5 h-5" />
+                                            Jugar de nuevo
+                                        </button>
+                                    </div>
+                                ) : (
+                                    <div className="grid md:grid-cols-2 gap-8">
+                                        <div>
+                                            <h3 className="text-xl font-bold text-purple-600 mb-4">🇩🇪 Alemán</h3>
+                                            {wordPairs.map((pair) => (
+                                                <button
+                                                    key={`de-${pair.id}`}
+                                                    onClick={() => handleDeutschClick(pair)}
+                                                    disabled={matchedPairs.includes(pair.id)}
+                                                    className={`w-full p-4 mb-3 rounded-xl font-bold text-lg transition-all ${
+                                                        matchedPairs.includes(pair.id)
+                                                            ? 'bg-green-200 text-green-700 cursor-not-allowed'
+                                                            : selectedDeutsch?.id === pair.id
+                                                            ? 'bg-purple-600 text-white scale-105 shadow-lg'
+                                                            : 'bg-purple-100 text-purple-700 hover:bg-purple-200 hover:scale-105'
+                                                    }`}
+                                                >
+                                                    {matchedPairs.includes(pair.id) && <Check />}
+                                                    {pair.deutsch}
+                                                </button>
+                                            ))}
+                                        </div>
+
+                                        <div>
+                                            <h3 className="text-xl font-bold text-pink-600 mb-4">🇪🇸 Español</h3>
+                                            {shuffledSpanish.map((pair) => (
+                                                <button
+                                                    key={`es-${pair.id}`}
+                                                    onClick={() => handleSpanishClick(pair)}
+                                                    disabled={matchedPairs.includes(pair.id)}
+                                                    className={`w-full p-4 mb-3 rounded-xl font-bold text-lg transition-all ${
+                                                        matchedPairs.includes(pair.id)
+                                                            ? 'bg-green-200 text-green-700 cursor-not-allowed'
+                                                            : selectedSpanish?.id === pair.id
+                                                            ? 'bg-pink-600 text-white scale-105 shadow-lg'
+                                                            : 'bg-pink-100 text-pink-700 hover:bg-pink-200 hover:scale-105'
+                                                    }`}
+                                                >
+                                                    {matchedPairs.includes(pair.id) && <Check />}
+                                                    {pair.spanish}
+                                                </button>
+                                            ))}
+                                        </div>
+                                    </div>
+                                )}
+                            </div>
+                        )}
+
+                        {/* Juego 2: Completar frases */}
+                        {currentGame === 'fillIn' && (
+                            <div className="bg-white rounded-3xl shadow-2xl p-8">
+                                <div className="flex justify-between items-center mb-6">
+                                    <h2 className="text-3xl font-bold text-pink-700">Completa las frases</h2>
+                                    <div className="text-right">
+                                        <p className="text-2xl font-bold text-pink-600">Puntos: {fillScore}</p>
+                                        <p className="text-sm text-gray-600">
+                                            Pregunta {currentQuestion + 1} de {fillInBlanks.length}
+                                        </p>
+                                    </div>
+                                </div>
+
+                                {gameComplete ? (
+                                    <div className="text-center py-12">
+                                        <Trophy className="w-24 h-24 mx-auto text-yellow-500 mb-4" />
+                                        <h3 className="text-4xl font-bold text-pink-700 mb-4">¡Fantástico!</h3>
+                                        <p className="text-2xl text-gray-700 mb-6">
+                                            Puntuación final: {fillScore} de {fillInBlanks.length * 10} puntos
+                                        </p>
+                                        <button
+                                            onClick={resetFillIn}
+                                            className="bg-pink-600 text-white px-8 py-4 rounded-full font-bold hover:bg-pink-700 transition-all inline-flex items-center gap-2"
+                                        >
+                                            <RotateCcw className="w-5 h-5" />
+                                            Jugar de nuevo
+                                        </button>
+                                    </div>
+                                ) : (
+                                    <div>
+                                        <div className="bg-gradient-to-r from-pink-100 to-purple-100 p-8 rounded-2xl mb-6">
+                                            <p className="text-3xl text-gray-800 font-bold text-center">
+                                                {fillInBlanks[currentQuestion].sentence.replace('___', '____')}
+                                            </p>
+                                        </div>
+
+                                        <div className="grid grid-cols-1 gap-4">
+                                            {fillInBlanks[currentQuestion].options.map((option, idx) => (
+                                                <button
+                                                    key={idx}
+                                                    onClick={() => handleAnswerSelect(option)}
+                                                    disabled={showResult}
+                                                    className={`p-6 rounded-xl font-bold text-xl transition-all ${
+                                                        showResult && option === fillInBlanks[currentQuestion].answer
+                                                            ? 'bg-green-500 text-white scale-105'
+                                                            : showResult && option === selectedAnswer
+                                                            ? 'bg-red-500 text-white'
+                                                            : 'bg-pink-100 text-pink-700 hover:bg-pink-200 hover:scale-105'
+                                                    }`}
+                                                >
+                                                    {option}
+                                                    {showResult && option === fillInBlanks[currentQuestion].answer && <Check />}
+                                                    {showResult && option === selectedAnswer && option !== fillInBlanks[currentQuestion].answer && <X />}
+                                                </button>
+                                            ))}
+                                        </div>
+                                    </div>
+                                )}
+                            </div>
+                        )}
+
+                        {/* Juego 3: Imperativo */}
+                        {currentGame === 'imperative' && (
+                            <div className="bg-white rounded-3xl shadow-2xl p-8">
+                                <div className="flex justify-between items-center mb-6">
+                                    <h2 className="text-3xl font-bold text-orange-700">Forma el Imperativo</h2>
+                                    <div className="text-right">
+                                        <p className="text-2xl font-bold text-orange-600">Puntos: {imperativeScore}</p>
+                                        <p className="text-sm text-gray-600">
+                                            Ejercicio {currentImperative + 1} de {imperativeExercises.length}
+                                        </p>
+                                    </div>
+                                </div>
+
+                                {gameComplete ? (
+                                    <div className="text-center py-12">
+                                        <Trophy className="w-24 h-24 mx-auto text-yellow-500 mb-4" />
+                                        <h3 className="text-4xl font-bold text-orange-700 mb-4">¡Muy bien!</h3>
+                                        <p className="text-2xl text-gray-700 mb-6">
+                                            Puntuación final: {imperativeScore} de {imperativeExercises.length * 10} puntos
+                                        </p>
+                                        <button
+                                            onClick={resetImperative}
+                                            className="bg-orange-600 text-white px-8 py-4 rounded-full font-bold hover:bg-orange-700 transition-all inline-flex items-center gap-2"
+                                        >
+                                            <RotateCcw className="w-5 h-5" />
+                                            Jugar de nuevo
+                                        </button>
+                                    </div>
+                                ) : (
+                                    <div>
+                                        <div className="bg-gradient-to-r from-orange-100 to-yellow-100 p-8 rounded-2xl mb-6">
+                                            <p className="text-xl text-gray-600 mb-2">
+                                                📌 {imperativeExercises[currentImperative].instruction}
+                                            </p>
+                                            <p className="text-2xl text-gray-800 font-bold">
+                                                {imperativeExercises[currentImperative].verb}
+                                            </p>
+                                            <p className="text-sm text-gray-500 mt-2">
+                                                💡 Usa la forma formal "Sie"
+                                            </p>
+                                        </div>
+
+                                        <input
+                                            type="text"
+                                            value={userAnswer}
+                                            onChange={(e) => setUserAnswer(e.target.value)}
+                                            onKeyPress={(e) => e.key === 'Enter' && !imperativeResult && checkImperative()}
+                                            placeholder="Escribe tu respuesta aquí..."
+                                            disabled={imperativeResult !== null}
+                                            className="w-full p-6 text-xl border-4 border-orange-300 rounded-xl mb-4 focus:outline-none focus:border-orange-500"
+                                        />
+
+                                        {imperativeResult === null ? (
+                                            <button
+                                                onClick={checkImperative}
+                                                disabled={!userAnswer.trim()}
+                                                className="w-full bg-orange-600 text-white px-8 py-4 rounded-xl font-bold text-xl hover:bg-orange-700 transition-all disabled:bg-gray-300 disabled:cursor-not-allowed"
+                                            >
+                                                Comprobar
+                                            </button>
+                                        ) : (
+                                            <div className={`p-6 rounded-xl text-center ${imperativeResult === 'correct' ? 'bg-green-100' : 'bg-red-100'}`}>
+                                                {imperativeResult === 'correct' ? (
+                                                    <div>
+                                                        <Check />
+                                                        <p className="text-2xl font-bold text-green-700">¡Correcto!</p>
+                                                    </div>
+                                                ) : (
+                                                    <div>
+                                                        <X />
+                                                
